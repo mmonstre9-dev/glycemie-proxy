@@ -4,16 +4,18 @@ import fetch from "node-fetch";
 const app = express();
 app.use(express.json());
 
-// Autorise ton site à l'appeler (CORS)
+// Middleware CORS complet
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS,PUT,DELETE");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
-  if (req.method === "OPTIONS") return res.sendStatus(200);
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200); // répondre sans bloquer les pré-vols
+  }
   next();
 });
 
-// Redirige tout vers l’API LibreView EU
+// Toutes les requêtes passent ici
 app.all("/*", async (req, res) => {
   try {
     const target = "https://api-eu.libreview.io" + req.originalUrl;
@@ -23,7 +25,7 @@ app.all("/*", async (req, res) => {
         "Content-Type": "application/json",
         "Authorization": req.headers.authorization || ""
       },
-      body: req.method === "POST" ? JSON.stringify(req.body) : undefined
+      body: req.method === "GET" || req.method === "OPTIONS" ? undefined : JSON.stringify(req.body)
     });
     const text = await r.text();
     res.status(r.status).type("application/json").send(text);
